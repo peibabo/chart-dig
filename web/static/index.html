@@ -364,7 +364,6 @@
 
             <div class="preset-buttons" style="margin-top: 15px;">
                 <label style="margin-right: 10px;">クイック選択:</label>
-                <button class="btn preset-btn" onclick="setPreset('favorites-current')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333;">⭐ 現在のグループ</button>
                 <div class="group-presets" style="display: inline-flex; gap: 3px; margin: 0 5px;">
                     <button class="btn group-preset-btn" onclick="setPreset('favorites-1')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">1</button>
                     <button class="btn group-preset-btn" onclick="setPreset('favorites-2')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">2</button>
@@ -387,20 +386,7 @@
 
             <div class="favorites-section" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0;">
                 <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
-                    <label>グループ選択:</label>
-                    <select id="currentGroupSelect" onchange="updateCurrentGroup()" style="padding: 6px 12px; border: 2px solid #e1e5e9; border-radius: 6px; font-size: 14px;">
-                        <option value="1">⭐ お気に入り 1</option>
-                        <option value="2">⭐ お気に入り 2</option>
-                        <option value="3">⭐ お気に入り 3</option>
-                        <option value="4">⭐ お気に入り 4</option>
-                        <option value="5">⭐ お気に入り 5</option>
-                        <option value="6">⭐ お気に入り 6</option>
-                        <option value="7">⭐ お気に入り 7</option>
-                        <option value="8">⭐ お気に入り 8</option>
-                        <option value="9">⭐ お気に入り 9</option>
-                        <option value="10">⭐ お気に入り 10</option>
-                    </select>
-                    <button class="btn" onclick="showGroupManager()" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); padding: 8px 16px; font-size: 14px;">グループ管理</button>
+                    <button class="btn" onclick="showGroupManager()" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); padding: 8px 16px; font-size: 14px;">お気に入り管理</button>
                     <button class="btn" onclick="exportFavorites()" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); padding: 8px 16px; font-size: 14px;">エクスポート</button>
                     <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importFavorites()">
                     <button class="btn" onclick="document.getElementById('importFile').click()" style="background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%); color: #333; padding: 8px 16px; font-size: 14px;">インポート</button>
@@ -432,7 +418,7 @@
     <div id="groupManagerModal" class="favorites-modal">
         <div class="modal-content" style="max-width: 800px;">
             <div class="modal-header">
-                <h2>お気に入りグループ管理</h2>
+                <h2>お気に入り管理</h2>
                 <span class="close" onclick="closeGroupManager()">&times;</span>
             </div>
             <div id="groupManagerContent">

@@ -1091,12 +1091,6 @@ function importFavorites() {
 }
 
 // 現在のグループを更新
-function updateCurrentGroup() {
-    const select = document.getElementById('currentGroupSelect');
-    currentGroup = parseInt(select.value);
-    saveFavoritesToStorage();
-    updateFavoriteButtons();
-}
 
 // グループ管理モーダルを表示
 function showGroupManager() {
@@ -1166,12 +1160,16 @@ function updateGroupName() {
     // 選択肢を更新
     updateGroupSelectOptions(groupId, newName);
     updateAllGroupSelectOptions();
+
+    // お気に入りボタンのラベルも更新
+    updateGroupButtonLabels();
+
     alert('グループ名を更新しました！');
 }
 
 // グループ選択肢を更新
 function updateGroupSelectOptions(groupId, newName) {
-    const selects = ['currentGroupSelect', 'groupManagerSelect'];
+    const selects = ['groupManagerSelect'];
     selects.forEach(selectId => {
         const select = document.getElementById(selectId);
         if (select) {
@@ -1189,6 +1187,24 @@ function removeFromGroup(groupId, symbol) {
         favoriteGroups[groupId] = favoriteGroups[groupId].filter(fav => fav.symbol !== symbol);
         saveFavoritesToStorage();
         updateFavoriteButtons();
+    }
+}
+
+// グループ名を取得する関数
+function getFavoriteGroupName(groupId) {
+    return groupNames[groupId] || `お気に入り ${groupId}`;
+}
+
+// お気に入りボタンのラベルを更新する関数
+function updateGroupButtonLabels() {
+    for (let i = 1; i <= 10; i++) {
+        const button = document.querySelector(`button[onclick="setPreset('favorites-${i}')"]`);
+        if (button) {
+            const groupName = getFavoriteGroupName(i);
+            button.textContent = groupName;
+            // ボタンのタイトル属性を設定（ホバー時の説明）
+            button.title = `グループ ${i}: ${groupName}`;
+        }
     }
 }
 
@@ -1246,16 +1262,7 @@ function loadSymbolsIntoGroup() {
 // プリセット機能にお気に入りを追加
 const originalSetPreset = window.setPreset;
 window.setPreset = function(preset) {
-    if (preset === 'favorites-current') {
-        const currentFavorites = favoriteGroups[currentGroup] || [];
-        if (currentFavorites.length === 0) {
-            alert(`お気に入りグループ ${currentGroup} に登録された銘柄がありません。`);
-            return;
-        }
-        const symbols = currentFavorites.map(fav => fav.symbol).join(',');
-        document.getElementById('symbolInput').value = symbols;
-        loadCharts();
-    } else if (preset.startsWith('favorites-')) {
+    if (preset.startsWith('favorites-')) {
         const groupId = parseInt(preset.replace('favorites-', ''));
         if (groupId >= 1 && groupId <= 10) {
             const groupFavorites = favoriteGroups[groupId] || [];
@@ -1278,19 +1285,17 @@ window.setPreset = function(preset) {
 document.addEventListener('DOMContentLoaded', function() {
     loadFavoritesFromStorage();
 
-    // 現在のグループ選択を更新
-    const groupSelect = document.getElementById('currentGroupSelect');
-    if (groupSelect) {
-        groupSelect.value = currentGroup;
-    }
 
     // グループ名を初期化
     updateAllGroupSelectOptions();
+
+    // お気に入りボタンのラベルを更新
+    updateGroupButtonLabels();
 });
 
 // 全ての選択肢でグループ名を更新
 function updateAllGroupSelectOptions() {
-    const selects = ['currentGroupSelect', 'groupManagerSelect'];
+    const selects = ['groupManagerSelect'];
     selects.forEach(selectId => {
         const select = document.getElementById(selectId);
         if (select) {
