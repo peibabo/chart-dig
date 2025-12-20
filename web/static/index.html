@@ -201,12 +201,27 @@
             justify-content: space-between;
         }
 
-        .trend-up {
-            color: #00c851;
+
+        .favorite-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
         }
 
-        .trend-down {
-            color: #ff4444;
+        .favorite-btn:hover {
+            background-color: rgba(0,0,0,0.1);
+        }
+
+        .favorite-btn.active {
+            color: #ffd700;
+        }
+
+        .favorite-btn.inactive {
+            color: #ccc;
         }
 
         .error-message {
@@ -216,6 +231,91 @@
             border-radius: 8px;
             margin: 10px 0;
             border-left: 4px solid #c62828;
+        }
+
+        .favorites-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: none;
+            border-radius: 12px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .favorite-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .favorite-info {
+            flex: 1;
+        }
+
+        .favorite-symbol {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .favorite-company {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .favorite-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-btn {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
         }
 
         @media (max-width: 768px) {
@@ -249,9 +349,14 @@
 
                 <label for="periodSelect">期間:</label>
                 <select id="periodSelect">
-                    <option value="daily">日次</option>
-                    <option value="weekly">週次</option>
-                    <option value="monthly">月次</option>
+                    <option value="1d">1日</option>
+                    <option value="5d">5日</option>
+                    <option value="1mo" selected>1ヶ月</option>
+                    <option value="6mo">6ヶ月</option>
+                    <option value="ytd">年初来</option>
+                    <option value="1y">1年</option>
+                    <option value="5y">5年</option>
+                    <option value="max">最大</option>
                 </select>
 
                 <button class="btn" onclick="loadCharts()">チャート更新</button>
@@ -259,12 +364,47 @@
 
             <div class="preset-buttons" style="margin-top: 15px;">
                 <label style="margin-right: 10px;">クイック選択:</label>
+                <button class="btn preset-btn" onclick="setPreset('favorites-current')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333;">⭐ 現在のグループ</button>
+                <div class="group-presets" style="display: inline-flex; gap: 3px; margin: 0 5px;">
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-1')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">1</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-2')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">2</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-3')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">3</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-4')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">4</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-5')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">5</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-6')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">6</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-7')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">7</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-8')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">8</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-9')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">9</button>
+                    <button class="btn group-preset-btn" onclick="setPreset('favorites-10')" style="background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%); color: #333; padding: 6px 8px; font-size: 12px;">10</button>
+                </div>
                 <button class="btn preset-btn" onclick="setPreset('tse-top10')">東証主要10銘柄</button>
                 <button class="btn preset-btn" onclick="setPreset('tse-tech')">テック系</button>
                 <button class="btn preset-btn" onclick="setPreset('tse-finance')">金融系</button>
                 <button class="btn preset-btn" onclick="setPreset('tse-auto')">自動車系</button>
                 <button class="btn preset-btn" onclick="setPreset('us-tech')">米国テック</button>
                 <button class="btn preset-btn" onclick="setPreset('tse-50')" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);">🔥 東証50銘柄</button>
+            </div>
+
+            <div class="favorites-section" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0;">
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+                    <label>グループ選択:</label>
+                    <select id="currentGroupSelect" onchange="updateCurrentGroup()" style="padding: 6px 12px; border: 2px solid #e1e5e9; border-radius: 6px; font-size: 14px;">
+                        <option value="1">⭐ お気に入り 1</option>
+                        <option value="2">⭐ お気に入り 2</option>
+                        <option value="3">⭐ お気に入り 3</option>
+                        <option value="4">⭐ お気に入り 4</option>
+                        <option value="5">⭐ お気に入り 5</option>
+                        <option value="6">⭐ お気に入り 6</option>
+                        <option value="7">⭐ お気に入り 7</option>
+                        <option value="8">⭐ お気に入り 8</option>
+                        <option value="9">⭐ お気に入り 9</option>
+                        <option value="10">⭐ お気に入り 10</option>
+                    </select>
+                    <button class="btn" onclick="showGroupManager()" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); padding: 8px 16px; font-size: 14px;">グループ管理</button>
+                    <button class="btn" onclick="exportFavorites()" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); padding: 8px 16px; font-size: 14px;">エクスポート</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importFavorites()">
+                    <button class="btn" onclick="document.getElementById('importFile').click()" style="background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%); color: #333; padding: 8px 16px; font-size: 14px;">インポート</button>
+                </div>
             </div>
         </div>
 
@@ -277,6 +417,62 @@
         <div class="charts-grid" id="chartsContainer"></div>
     </div>
 
+    <!-- お気に入りモーダル -->
+    <div id="favoritesModal" class="favorites-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>お気に入り銘柄</h2>
+                <span class="close" onclick="closeFavorites()">&times;</span>
+            </div>
+            <div id="favoritesList"></div>
+        </div>
+    </div>
+
+    <!-- グループ管理モーダル -->
+    <div id="groupManagerModal" class="favorites-modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2>お気に入りグループ管理</h2>
+                <span class="close" onclick="closeGroupManager()">&times;</span>
+            </div>
+            <div id="groupManagerContent">
+                <div style="margin-bottom: 20px;">
+                    <label>現在のグループ:</label>
+                    <select id="groupManagerSelect" onchange="loadGroupDetails()" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; margin: 0 10px;">
+                        <option value="1">お気に入り 1</option>
+                        <option value="2">お気に入り 2</option>
+                        <option value="3">お気に入り 3</option>
+                        <option value="4">お気に入り 4</option>
+                        <option value="5">お気に入り 5</option>
+                        <option value="6">お気に入り 6</option>
+                        <option value="7">お気に入り 7</option>
+                        <option value="8">お気に入り 8</option>
+                        <option value="9">お気に入り 9</option>
+                        <option value="10">お気に入り 10</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label>グループ名:</label>
+                    <input type="text" id="groupNameInput" placeholder="グループ名を入力" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; margin: 0 10px; width: 200px;">
+                    <button class="btn" onclick="updateGroupName()" style="padding: 8px 16px; font-size: 14px;">名前を更新</button>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <h3>グループ内銘柄 (<span id="groupItemCount">0</span>件)</h3>
+                    <div id="groupItemsList" style="max-height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 4px;">
+                        <!-- グループ内銘柄リスト -->
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" onclick="clearCurrentGroup()" style="background: #dc3545; color: white;">グループをクリア</button>
+                    <button class="btn" onclick="loadSymbolsIntoGroup()" style="background: #28a745; color: white;">現在の画面をグループに保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/static/dashboard.js"></script>
 
@@ -284,6 +480,18 @@
         // ページ読み込み時にデフォルトチャートを表示
         document.addEventListener('DOMContentLoaded', function() {
             loadCharts();
+
+            // 銘柄コード入力欄でEnterキーを押したときにチャート更新
+            document.getElementById('symbolInput').addEventListener('keypress', function(event) {
+                if (event.key === 'Enter') {
+                    loadCharts();
+                }
+            });
+
+            // 期間選択が変更されたときにチャート更新
+            document.getElementById('periodSelect').addEventListener('change', function() {
+                loadCharts();
+            });
         });
     </script>
 </body>

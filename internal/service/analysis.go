@@ -45,7 +45,6 @@ func (s *AnalysisService) AnalyzeStock(ctx context.Context, symbol, period strin
 		return nil, fmt.Errorf("insufficient data for analysis")
 	}
 
-	trend := s.analyzer.DetectTrend(quotes)
 
 	supportLevels := s.analyzer.FindSupportLevels(quotes, 0.02)
 
@@ -62,7 +61,6 @@ func (s *AnalysisService) AnalyzeStock(ctx context.Context, symbol, period strin
 
 	result := &model.AnalysisResult{
 		Symbol:           symbol,
-		Trend:            trend,
 		SupportLevels:    supportLevels,
 		ResistanceLevels: resistanceLevels,
 		Indicators:       indicators,

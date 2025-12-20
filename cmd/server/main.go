@@ -61,8 +61,10 @@ func main() {
 
 	stockService := service.NewStockService(stockClient, cacheInstance, cfg)
 	analysisService := service.NewAnalysisService(stockService, cacheInstance, cfg)
+	favoriteService := service.NewFavoriteService()
 
 	stockHandler := handler.NewStockHandler(stockService, analysisService)
+	favoriteHandler := handler.NewFavoriteHandler(favoriteService)
 
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.SendFile("./web/static/index.html")
@@ -71,13 +73,27 @@ func main() {
 	app.Get("/api", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"message": "株価チャート分析API",
-			"version": "1.0.0",
+			"version": "2.2.0",
 			"endpoints": map[string]string{
-				"current_price":   "GET /api/v1/stocks/{symbol}/current",
-				"historical_data": "GET /api/v1/stocks/{symbol}/historical?period={daily|weekly|monthly}",
-				"chart_data":      "GET /api/v1/stocks/{symbol}/chart?period={daily|weekly|monthly}",
-				"analysis":        "GET /api/v1/stocks/{symbol}/analysis?period={daily|weekly|monthly}",
-				"multiple_stocks": "GET /api/v1/stocks/multiple?symbols={symbol1,symbol2}&period={daily|weekly|monthly}",
+				"current_price":         "GET /api/v1/stocks/{symbol}/current",
+				"historical_data":       "GET /api/v1/stocks/{symbol}/historical?period={daily|weekly|monthly}",
+				"chart_data":            "GET /api/v1/stocks/{symbol}/chart?period={daily|weekly|monthly}",
+				"analysis":              "GET /api/v1/stocks/{symbol}/analysis?period={daily|weekly|monthly}",
+				"multiple_stocks":       "GET /api/v1/stocks/multiple?symbols={symbol1,symbol2}&period={daily|weekly|monthly}",
+				"favorites_list":        "GET /api/v1/favorites",
+				"add_favorite":          "POST /api/v1/favorites",
+				"remove_favorite":       "DELETE /api/v1/favorites/{symbol}",
+				"update_favorite":       "PUT /api/v1/favorites/{symbol}",
+				"check_favorite":        "GET /api/v1/favorites/{symbol}/check",
+				"favorite_symbols":      "GET /api/v1/favorites/symbols",
+				"import_favorites":      "POST /api/v1/favorites/import",
+				"export_favorites":      "GET /api/v1/favorites/export",
+				"all_groups":            "GET /api/v1/favorite-groups",
+				"group_details":         "GET /api/v1/favorite-groups/{groupId}",
+				"set_group_name":        "PUT /api/v1/favorite-groups/{groupId}/name",
+				"clear_group":           "DELETE /api/v1/favorite-groups/{groupId}",
+				"move_favorite":         "POST /api/v1/favorite-groups/{symbol}/move",
+				"group_stats":           "GET /api/v1/favorite-groups/stats",
 			},
 		})
 	})
@@ -89,6 +105,7 @@ func main() {
 	})
 
 	stockHandler.RegisterRoutes(app)
+	favoriteHandler.RegisterRoutes(app)
 
 	app.Static("/static", "./web/static")
 

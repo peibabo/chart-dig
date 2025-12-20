@@ -45,11 +45,15 @@ func (h *StockHandler) GetHistoricalData(c *fiber.Ctx) error {
 		})
 	}
 
-	period := c.Query("period", "daily")
+	period := c.Query("period", "1mo")
 
-	if period != "daily" && period != "weekly" && period != "monthly" {
+	validPeriods := map[string]bool{
+		"1d": true, "5d": true, "1mo": true, "6mo": true,
+		"ytd": true, "1y": true, "5y": true, "max": true,
+	}
+	if !validPeriods[period] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "period must be one of: daily, weekly, monthly",
+			"error": "period must be one of: 1d, 5d, 1mo, 6mo, ytd, 1y, 5y, max",
 		})
 	}
 
@@ -75,11 +79,15 @@ func (h *StockHandler) GetChartData(c *fiber.Ctx) error {
 		})
 	}
 
-	period := c.Query("period", "daily")
+	period := c.Query("period", "1mo")
 
-	if period != "daily" && period != "weekly" && period != "monthly" {
+	validPeriods := map[string]bool{
+		"1d": true, "5d": true, "1mo": true, "6mo": true,
+		"ytd": true, "1y": true, "5y": true, "max": true,
+	}
+	if !validPeriods[period] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "period must be one of: daily, weekly, monthly",
+			"error": "period must be one of: 1d, 5d, 1mo, 6mo, ytd, 1y, 5y, max",
 		})
 	}
 
@@ -101,11 +109,15 @@ func (h *StockHandler) GetAnalysis(c *fiber.Ctx) error {
 		})
 	}
 
-	period := c.Query("period", "daily")
+	period := c.Query("period", "1mo")
 
-	if period != "daily" && period != "weekly" && period != "monthly" {
+	validPeriods := map[string]bool{
+		"1d": true, "5d": true, "1mo": true, "6mo": true,
+		"ytd": true, "1y": true, "5y": true, "max": true,
+	}
+	if !validPeriods[period] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "period must be one of: daily, weekly, monthly",
+			"error": "period must be one of: 1d, 5d, 1mo, 6mo, ytd, 1y, 5y, max",
 		})
 	}
 
@@ -127,10 +139,14 @@ func (h *StockHandler) GetMultipleStocks(c *fiber.Ctx) error {
 		})
 	}
 
-	period := c.Query("period", "daily")
-	if period != "daily" && period != "weekly" && period != "monthly" {
+	period := c.Query("period", "1mo")
+	validPeriods := map[string]bool{
+		"1d": true, "5d": true, "1mo": true, "6mo": true,
+		"ytd": true, "1y": true, "5y": true, "max": true,
+	}
+	if !validPeriods[period] {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "period must be one of: daily, weekly, monthly",
+			"error": "period must be one of: 1d, 5d, 1mo, 6mo, ytd, 1y, 5y, max",
 		})
 	}
 

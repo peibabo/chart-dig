@@ -60,7 +60,7 @@ func TestStockHandler(t *testing.T) {
 	})
 
 	t.Run("GetHistoricalData", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/api/v1/stocks/AAPL/historical?period=daily", nil)
+		req := httptest.NewRequest("GET", "/api/v1/stocks/AAPL/historical?period=1mo", nil)
 		resp, err := app.Test(req)
 		if err != nil {
 			t.Fatalf("Failed to perform request: %v", err)
@@ -79,8 +79,8 @@ func TestStockHandler(t *testing.T) {
 			t.Fatalf("Expected symbol AAPL, got %v", result["symbol"])
 		}
 
-		if result["period"] != "daily" {
-			t.Fatalf("Expected period daily, got %v", result["period"])
+		if result["period"] != "1mo" {
+			t.Fatalf("Expected period 1mo, got %v", result["period"])
 		}
 
 		data, ok := result["data"].([]interface{})
@@ -94,7 +94,7 @@ func TestStockHandler(t *testing.T) {
 	})
 
 	t.Run("GetAnalysis", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/api/v1/stocks/AAPL/analysis?period=daily", nil)
+		req := httptest.NewRequest("GET", "/api/v1/stocks/AAPL/analysis?period=1mo", nil)
 		resp, err := app.Test(req)
 		if err != nil {
 			t.Fatalf("Failed to perform request: %v", err)
@@ -113,9 +113,6 @@ func TestStockHandler(t *testing.T) {
 			t.Fatalf("Expected symbol AAPL, got %s", result.Symbol)
 		}
 
-		if result.Trend == "" {
-			t.Fatalf("Expected trend to be set")
-		}
 
 		if result.Indicators == nil {
 			t.Fatalf("Expected indicators to be set")

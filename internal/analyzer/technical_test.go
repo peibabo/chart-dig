@@ -37,31 +37,6 @@ func TestTechnicalAnalyzer(t *testing.T) {
 		}
 	})
 
-	t.Run("DetectTrend", func(t *testing.T) {
-		trend := analyzer.DetectTrend(quotes)
-
-		if trend != "上昇トレンド" {
-			t.Fatalf("Expected upward trend, got %s", trend)
-		}
-
-		downwardQuotes := []model.StockQuote{
-			{Close: 113.0},
-			{Close: 111.0},
-			{Close: 109.0},
-			{Close: 107.0},
-			{Close: 105.0},
-			{Close: 103.0},
-			{Close: 101.0},
-			{Close: 99.0},
-			{Close: 97.0},
-			{Close: 95.0},
-		}
-
-		trend = analyzer.DetectTrend(downwardQuotes)
-		if trend != "下降トレンド" {
-			t.Fatalf("Expected downward trend, got %s", trend)
-		}
-	})
 
 	t.Run("FindSupportLevels", func(t *testing.T) {
 		testQuotes := []model.StockQuote{
@@ -109,9 +84,5 @@ func TestTechnicalAnalyzer(t *testing.T) {
 			t.Fatalf("Expected nil for insufficient data")
 		}
 
-		trend := analyzer.DetectTrend(shortQuotes)
-		if trend != "不明" {
-			t.Fatalf("Expected '不明' for insufficient data, got %s", trend)
-		}
 	})
 }

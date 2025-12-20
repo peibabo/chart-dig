@@ -1,5 +1,7 @@
 // グローバル変数
 let charts = {};
+let companyNameCache = {}; // 会社名キャッシュ
+let favorites = []; // お気に入り銘柄
 
 // 銘柄マスターデータ（銘柄コード -> 会社名）
 const stockNames = {
@@ -77,9 +79,162 @@ const stockNames = {
     'ORCL': 'Oracle Corporation'
 };
 
-// 銘柄名取得関数
+// 銘柄名取得関数（動的取得 + 推測ロジック付き）
 function getStockName(symbol) {
-    return stockNames[symbol] || symbol;
+    // キャッシュされた会社名がある場合はそれを返す
+    if (companyNameCache[symbol]) {
+        return companyNameCache[symbol];
+    }
+
+    // 既知の銘柄名がある場合はそれを返す
+    if (stockNames[symbol]) {
+        return stockNames[symbol];
+    }
+
+    // 東証銘柄の場合は推測ロジックを使用
+    if (symbol.endsWith('.T')) {
+        return guessCompanyName(symbol);
+    }
+
+    // その他の場合はシンボルをそのまま返す
+    return symbol;
+}
+
+// 銘柄名を動的に取得してキャッシュする関数
+async function fetchAndCacheStockName(symbol) {
+    // すでにキャッシュまたは既知の名前がある場合はスキップ
+    if (companyNameCache[symbol] || stockNames[symbol]) {
+        return;
+    }
+
+    try {
+        // Yahoo Finance APIから銘柄情報を取得（簡易版）
+        const response = await fetch(`https://query2.finance.yahoo.com/v1/finance/search?q=${symbol}&quotesCount=1&newsCount=0&quotesQueryId=tss_match_phrase_query`);
+
+        if (!response.ok) {
+            throw new Error('API request failed');
+        }
+
+        const data = await response.json();
+
+        if (data.quotes && data.quotes.length > 0) {
+            const quote = data.quotes[0];
+            if (quote.shortname || quote.longname) {
+                const companyName = quote.shortname || quote.longname;
+                // キャッシュに保存
+                companyNameCache[symbol] = companyName;
+
+                // チャートが既に表示されている場合は更新
+                updateChartTitle(symbol, companyName);
+
+                console.log(`銘柄名を取得: ${symbol} -> ${companyName}`);
+            }
+        }
+    } catch (error) {
+        console.warn(`銘柄名の取得に失敗: ${symbol}`, error);
+        // エラーの場合は推測ロジックの結果をキャッシュ
+        if (symbol.endsWith('.T')) {
+            companyNameCache[symbol] = guessCompanyName(symbol);
+        }
+    }
+}
+
+// チャートタイトルを更新する関数
+function updateChartTitle(symbol, companyName) {
+    const titleElement = document.querySelector(`#chart-${symbol} .company-name`);
+    if (titleElement && companyName) {
+        titleElement.textContent = companyName;
+    }
+}
+
+// 東証銘柄コードから会社名を推測する関数
+function guessCompanyName(symbol) {
+    const code = symbol.replace('.T', '');
+    const codeNum = parseInt(code);
+
+    // 既知の銘柄名がある場合
+    if (stockNames[symbol]) {
+        return stockNames[symbol];
+    }
+
+    // より詳細な銘柄コード範囲による業界推測
+    if (codeNum >= 1300 && codeNum <= 1399) {
+        return `${code} (農業・園芸)`;
+    } else if (codeNum >= 1400 && codeNum <= 1499) {
+        return `${code} (林業・木材)`;
+    } else if (codeNum >= 1500 && codeNum <= 1599) {
+        return `${code} (鉱業)`;
+    } else if (codeNum >= 1600 && codeNum <= 1699) {
+        return `${code} (建設業)`;
+    } else if (codeNum >= 1700 && codeNum <= 1999) {
+        return `${code} (建設業)`;
+    } else if (codeNum >= 2000 && codeNum <= 2099) {
+        return `${code} (水産・食品)`;
+    } else if (codeNum >= 2100 && codeNum <= 2199) {
+        return `${code} (食品)`;
+    } else if (codeNum >= 2200 && codeNum <= 2799) {
+        return `${code} (食品・飲料)`;
+    } else if (codeNum >= 2800 && codeNum <= 2999) {
+        return `${code} (食品・日用品)`;
+    } else if (codeNum >= 3000 && codeNum <= 3199) {
+        return `${code} (繊維製品)`;
+    } else if (codeNum >= 3200 && codeNum <= 3699) {
+        return `${code} (小売業)`;
+    } else if (codeNum >= 3700 && codeNum <= 3999) {
+        return `${code} (IT・サービス)`;
+    } else if (codeNum >= 4000 && codeNum <= 4099) {
+        return `${code} (化学)`;
+    } else if (codeNum >= 4100 && codeNum <= 4199) {
+        return `${code} (医薬品)`;
+    } else if (codeNum >= 4200 && codeNum <= 4699) {
+        return `${code} (化学)`;
+    } else if (codeNum >= 4700 && codeNum <= 4999) {
+        return `${code} (IT・ソフトウェア)`;
+    } else if (codeNum >= 5000 && codeNum <= 5199) {
+        return `${code} (石油・石炭)`;
+    } else if (codeNum >= 5200 && codeNum <= 5399) {
+        return `${code} (ゴム製品)`;
+    } else if (codeNum >= 5400 && codeNum <= 5999) {
+        return `${code} (ガラス・土石)`;
+    } else if (codeNum >= 6000 && codeNum <= 6099) {
+        return `${code} (鉄鋼)`;
+    } else if (codeNum >= 6100 && codeNum <= 6199) {
+        return `${code} (非鉄金属)`;
+    } else if (codeNum >= 6200 && codeNum <= 6499) {
+        return `${code} (金属製品)`;
+    } else if (codeNum >= 6500 && codeNum <= 6999) {
+        return `${code} (機械・電機)`;
+    } else if (codeNum >= 7000 && codeNum <= 7099) {
+        return `${code} (自動車)`;
+    } else if (codeNum >= 7100 && codeNum <= 7299) {
+        return `${code} (輸送用機器)`;
+    } else if (codeNum >= 7300 && codeNum <= 7999) {
+        return `${code} (精密機器)`;
+    } else if (codeNum >= 8000 && codeNum <= 8099) {
+        return `${code} (商社)`;
+    } else if (codeNum >= 8100 && codeNum <= 8299) {
+        return `${code} (小売業)`;
+    } else if (codeNum >= 8300 && codeNum <= 8399) {
+        return `${code} (銀行)`;
+    } else if (codeNum >= 8400 && codeNum <= 8699) {
+        return `${code} (証券・保険)`;
+    } else if (codeNum >= 8700 && codeNum <= 8999) {
+        return `${code} (不動産)`;
+    } else if (codeNum >= 9000 && codeNum <= 9099) {
+        return `${code} (陸運業)`;
+    } else if (codeNum >= 9100 && codeNum <= 9199) {
+        return `${code} (海運業)`;
+    } else if (codeNum >= 9200 && codeNum <= 9299) {
+        return `${code} (空運業)`;
+    } else if (codeNum >= 9300 && codeNum <= 9399) {
+        return `${code} (倉庫・運輸)`;
+    } else if (codeNum >= 9400 && codeNum <= 9499) {
+        return `${code} (情報・通信)`;
+    } else if (codeNum >= 9500 && codeNum <= 9999) {
+        return `${code} (電気・ガス)`;
+    } else {
+        return `${code} (東証)`;
+    }
 }
 
 // 銘柄プリセット
@@ -206,10 +361,10 @@ async function loadCharts() {
         // チャートコンテナをクリア
         chartsContainer.innerHTML = '';
 
-        // 各銘柄のチャートを作成
-        data.data.forEach(stockData => {
-            createChart(stockData, period);
-        });
+        // 各銘柄のチャートを並列で作成
+        await Promise.all(data.data.map(stockData =>
+            createChart(stockData, period)
+        ));
 
     } catch (error) {
         console.error('Error loading charts:', error);
@@ -230,7 +385,7 @@ function showError(message) {
 }
 
 // 個別銘柄のチャートを作成
-function createChart(stockData, period) {
+async function createChart(stockData, period) {
     const chartsContainer = document.getElementById('chartsContainer');
     const symbol = stockData.symbol;
 
@@ -239,8 +394,11 @@ function createChart(stockData, period) {
     chartContainer.className = 'chart-container';
     chartContainer.id = `chart-${symbol}`;
 
-    // 会社名を取得
-    const companyName = getStockName(symbol);
+    // 会社名を取得（未知の場合は先に動的取得を試行）
+    let companyName = getStockName(symbol);
+    if (!stockNames[symbol] && !companyNameCache[symbol] && symbol.endsWith('.T')) {
+        companyName = await updateStockNameAsync(symbol);
+    }
 
     // チャートHTML構造を作成
     chartContainer.innerHTML = `
@@ -249,7 +407,10 @@ function createChart(stockData, period) {
                 <div class="symbol-code">${symbol}</div>
                 <div class="company-name">${companyName}</div>
             </div>
-            <div class="chart-price" id="price-${symbol}">-</div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button class="favorite-btn inactive" data-symbol="${symbol}" onclick="toggleFavorite('${symbol}')" title="お気に入りに追加">☆</button>
+                <div class="chart-price" id="price-${symbol}">-</div>
+            </div>
         </div>
         <div class="chart-canvas">
             <canvas id="canvas-${symbol}"></canvas>
@@ -281,13 +442,23 @@ function createChart(stockData, period) {
     if (stockData.analysis) {
         displayAnalysis(symbol, stockData.analysis);
     }
+
+    // お気に入りボタンの状態を更新
+    updateFavoriteButtons();
 }
 
 // 現在価格を表示
 function displayCurrentPrice(symbol, currentData) {
     const priceElement = document.getElementById(`price-${symbol}`);
     if (priceElement && currentData.price) {
-        priceElement.textContent = `$${currentData.price.toFixed(2)}`;
+        // 東証銘柄(.T)は円、それ以外はドル表示
+        const currency = symbol.endsWith('.T') ? '¥' : '$';
+        const decimals = symbol.endsWith('.T') ? 0 : 2;
+        const formattedPrice = currentData.price.toLocaleString('ja-JP', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+        });
+        priceElement.textContent = `${currency}${formattedPrice}`;
         // 価格の色を設定（将来の拡張用）
         priceElement.className = 'chart-price price-up';
     }
@@ -310,6 +481,7 @@ function drawChart(symbol, stockChart, period) {
     const labels = chartData.map(item => {
         const date = new Date(item.date);
         return date.toLocaleDateString('ja-JP', {
+            year: 'numeric',
             month: 'short',
             day: 'numeric'
         });
@@ -342,7 +514,25 @@ function drawChart(symbol, stockChart, period) {
     if (movingAverages && typeof movingAverages === 'object') {
         // 期間に応じたラベルを設定
         const getMALabel = (maPeriod, chartPeriod) => {
-            const unit = chartPeriod === 'monthly' ? 'ヶ月' : chartPeriod === 'weekly' ? '週' : '日';
+            let unit;
+            switch (chartPeriod) {
+                case '1d':
+                case '5d':
+                    unit = '分';
+                    break;
+                case '1mo':
+                case '6mo':
+                case 'ytd':
+                    unit = '日';
+                    break;
+                case '1y':
+                case '5y':
+                case 'max':
+                    unit = '週';
+                    break;
+                default:
+                    unit = '日';
+            }
             return `${maPeriod}${unit}移動平均`;
         };
 
@@ -492,17 +682,12 @@ function displayAnalysis(symbol, analysisData) {
     const analysisElement = document.getElementById(`analysis-${symbol}`);
     if (!analysisElement) return;
 
+    // 通貨記号と小数点桁数を決定
+    const currency = symbol.endsWith('.T') ? '¥' : '$';
+    const decimals = symbol.endsWith('.T') ? 0 : 2;
+
     let analysisHtml = '';
 
-    if (analysisData.trend) {
-        const trendClass = getTrendClass(analysisData.trend);
-        analysisHtml += `
-            <div class="analysis-item">
-                <span>トレンド:</span>
-                <span class="${trendClass}">${analysisData.trend}</span>
-            </div>
-        `;
-    }
 
     if (analysisData.indicators) {
         const indicators = analysisData.indicators;
@@ -518,19 +703,27 @@ function displayAnalysis(symbol, analysisData) {
         }
 
         if (indicators.ma5 && indicators.ma5.length > 0) {
+            const formattedMA5 = indicators.ma5[indicators.ma5.length - 1].toLocaleString('ja-JP', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
             analysisHtml += `
                 <div class="analysis-item">
                     <span>5日移動平均:</span>
-                    <span>$${indicators.ma5[indicators.ma5.length - 1].toFixed(2)}</span>
+                    <span>${currency}${formattedMA5}</span>
                 </div>
             `;
         }
 
         if (indicators.ma20 && indicators.ma20.length > 0) {
+            const formattedMA20 = indicators.ma20[indicators.ma20.length - 1].toLocaleString('ja-JP', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
             analysisHtml += `
                 <div class="analysis-item">
                     <span>20日移動平均:</span>
-                    <span>$${indicators.ma20[indicators.ma20.length - 1].toFixed(2)}</span>
+                    <span>${currency}${formattedMA20}</span>
                 </div>
             `;
         }
@@ -539,15 +732,6 @@ function displayAnalysis(symbol, analysisData) {
     analysisElement.innerHTML = analysisHtml;
 }
 
-// トレンドに応じたCSSクラスを返す
-function getTrendClass(trend) {
-    if (trend.includes('上昇') || trend.includes('強気')) {
-        return 'trend-up';
-    } else if (trend.includes('下降') || trend.includes('弱気')) {
-        return 'trend-down';
-    }
-    return '';
-}
 
 // リアルタイム更新（オプション）
 function startAutoRefresh(intervalMinutes = 5) {
@@ -558,3 +742,578 @@ function startAutoRefresh(intervalMinutes = 5) {
 
 // 自動更新を開始（5分間隔）
 // startAutoRefresh(5);
+
+// 動的会社名取得とキャッシュ機能
+
+// 会社名を取得（キャッシュ → 静的データの順）
+function getStockName(symbol) {
+    // キャッシュから取得
+    if (companyNameCache[symbol]) {
+        return companyNameCache[symbol];
+    }
+
+    // 静的データから取得
+    if (stockNames[symbol]) {
+        return stockNames[symbol];
+    }
+
+    // それ以外はシンボルをそのまま表示
+    return symbol;
+}
+
+
+// Yahoo Finance APIから会社名を取得してキャッシュ
+async function fetchAndCacheStockName(symbol) {
+    try {
+        // Yahoo Finance APIから企業情報を取得（プロキシ経由）
+        const response = await fetch(`/api/v1/stocks/${symbol}/current`);
+        if (response.ok) {
+            const data = await response.json();
+
+            // APIレスポンスに会社名が含まれている場合
+            if (data.company_name) {
+                companyNameCache[symbol] = data.company_name;
+                return data.company_name;
+            }
+        }
+    } catch (error) {
+        console.log(`Failed to fetch company name for ${symbol}:`, error);
+    }
+
+    // API取得に失敗した場合はシンボルをそのまま返す
+    return symbol;
+}
+
+// 会社名を非同期で更新
+async function updateStockNameAsync(symbol) {
+    // 既にキャッシュされている場合はスキップ
+    if (companyNameCache[symbol] || stockNames[symbol]) {
+        return getStockName(symbol);
+    }
+
+    // Yahoo Finance APIから取得を試行
+    const fetchedName = await fetchAndCacheStockName(symbol);
+
+    // チャートタイトルを更新
+    const titleElement = document.querySelector(`#chart-${symbol.replace('.', '-')} .company-name`);
+    if (titleElement && fetchedName !== symbol) {
+        titleElement.textContent = fetchedName;
+    }
+
+    return fetchedName;
+}
+
+// お気に入り機能（グループ対応）
+let favoriteGroups = {};
+let currentGroup = 1;
+let groupNames = {};
+
+// グループ対応お気に入りをローカルストレージから読み込み
+function loadFavoritesFromStorage() {
+    try {
+        // まずデフォルトで初期化
+        if (!favoriteGroups) favoriteGroups = {};
+        if (!groupNames) groupNames = {};
+
+        // 新形式の読み込み
+        const stored = localStorage.getItem('stockFavoriteGroups');
+        if (stored) {
+            favoriteGroups = JSON.parse(stored);
+        }
+
+        // 現在選択中のグループ
+        const storedGroup = localStorage.getItem('currentFavoriteGroup');
+        if (storedGroup) {
+            currentGroup = parseInt(storedGroup);
+        }
+
+        // グループ名の読み込み
+        const storedGroupNames = localStorage.getItem('favoriteGroupNames');
+        console.log('読み込んだグループ名:', storedGroupNames);
+        if (storedGroupNames) {
+            groupNames = JSON.parse(storedGroupNames);
+            console.log('パースしたグループ名:', groupNames);
+        }
+
+        // 空のグループとグループ名のみ初期化（既存は保持）
+        for (let i = 1; i <= 10; i++) {
+            if (!favoriteGroups[i]) {
+                favoriteGroups[i] = [];
+            }
+            if (!groupNames[i]) {
+                groupNames[i] = `お気に入り ${i}`;
+            }
+        }
+
+        console.log('最終的なグループ名:', groupNames);
+
+        // 旧形式からの移行
+        const legacyFavorites = localStorage.getItem('stockFavorites');
+        if (legacyFavorites && (!stored || Object.keys(favoriteGroups).length === 0)) {
+            const legacy = JSON.parse(legacyFavorites);
+            if (Array.isArray(legacy) && legacy.length > 0) {
+                favoriteGroups[1] = legacy;
+                saveFavoritesToStorage();
+            }
+        }
+    } catch (error) {
+        console.error('お気に入りの読み込みエラー:', error);
+        // エラー時のみ初期化（既存のグループ名は保持）
+        if (!favoriteGroups || Object.keys(favoriteGroups).length === 0) {
+            favoriteGroups = {};
+            for (let i = 1; i <= 10; i++) {
+                favoriteGroups[i] = [];
+            }
+        }
+        if (!groupNames || Object.keys(groupNames).length === 0) {
+            groupNames = {};
+            for (let i = 1; i <= 10; i++) {
+                groupNames[i] = `お気に入り ${i}`;
+            }
+        }
+    }
+}
+
+// グループの初期化
+function initializeFavoriteGroups() {
+    favoriteGroups = {};
+    groupNames = {};
+    for (let i = 1; i <= 10; i++) {
+        favoriteGroups[i] = [];
+        groupNames[i] = `お気に入り ${i}`;
+    }
+}
+
+// お気に入りをローカルストレージに保存
+function saveFavoritesToStorage() {
+    try {
+        localStorage.setItem('stockFavoriteGroups', JSON.stringify(favoriteGroups));
+        localStorage.setItem('currentFavoriteGroup', currentGroup.toString());
+        localStorage.setItem('favoriteGroupNames', JSON.stringify(groupNames));
+        console.log('ローカルストレージに保存:', {
+            groups: favoriteGroups,
+            currentGroup: currentGroup,
+            groupNames: groupNames
+        });
+    } catch (error) {
+        console.error('お気に入りの保存エラー:', error);
+    }
+}
+
+// お気に入りにシンボルが含まれているかチェック（現在のグループ）
+function isFavorite(symbol) {
+    return favoriteGroups[currentGroup] && favoriteGroups[currentGroup].some(fav => fav.symbol === symbol);
+}
+
+// 全グループでお気に入りに含まれているかチェック
+function isFavoriteInAnyGroup(symbol) {
+    for (let groupId = 1; groupId <= 10; groupId++) {
+        if (favoriteGroups[groupId] && favoriteGroups[groupId].some(fav => fav.symbol === symbol)) {
+            return { exists: true, groupId: groupId };
+        }
+    }
+    return { exists: false, groupId: 0 };
+}
+
+// お気に入りに追加（現在のグループに）
+async function addToFavorites(symbol) {
+    if (isFavorite(symbol)) return;
+
+    const companyName = getStockName(symbol);
+    const favorite = {
+        symbol: symbol,
+        company_name: companyName,
+        added_at: new Date().toISOString(),
+        notes: '',
+        group: currentGroup
+    };
+
+    if (!favoriteGroups[currentGroup]) {
+        favoriteGroups[currentGroup] = [];
+    }
+
+    favoriteGroups[currentGroup].push(favorite);
+    saveFavoritesToStorage();
+
+    // サーバーにも保存を試行
+    try {
+        await fetch('/api/v1/favorites', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(favorite)
+        });
+    } catch (error) {
+        console.log('サーバーへの保存に失敗:', error);
+    }
+
+    updateFavoriteButtons();
+}
+
+// お気に入りから削除
+async function removeFromFavorites(symbol) {
+    // 現在のグループから削除
+    if (favoriteGroups[currentGroup]) {
+        favoriteGroups[currentGroup] = favoriteGroups[currentGroup].filter(fav => fav.symbol !== symbol);
+    }
+
+    saveFavoritesToStorage();
+
+    // サーバーからも削除を試行
+    try {
+        await fetch(`/api/v1/favorites/${symbol}`, {
+            method: 'DELETE'
+        });
+    } catch (error) {
+        console.log('サーバーからの削除に失敗:', error);
+    }
+
+    updateFavoriteButtons();
+}
+
+// お気に入りボタンの状態を更新
+function updateFavoriteButtons() {
+    const favoriteButtons = document.querySelectorAll('.favorite-btn');
+    favoriteButtons.forEach(btn => {
+        const symbol = btn.dataset.symbol;
+        if (isFavorite(symbol)) {
+            btn.className = 'favorite-btn active';
+            btn.innerHTML = '⭐';
+            btn.title = 'お気に入りから削除';
+        } else {
+            btn.className = 'favorite-btn inactive';
+            btn.innerHTML = '☆';
+            btn.title = 'お気に入りに追加';
+        }
+    });
+}
+
+// お気に入りボタンクリック処理
+function toggleFavorite(symbol) {
+    if (isFavorite(symbol)) {
+        removeFromFavorites(symbol);
+    } else {
+        addToFavorites(symbol);
+    }
+}
+
+// お気に入り一覧モーダルを表示
+function showFavorites() {
+    const modal = document.getElementById('favoritesModal');
+    const favoritesList = document.getElementById('favoritesList');
+
+    if (favorites.length === 0) {
+        favoritesList.innerHTML = '<p>お気に入りに登録された銘柄はありません。</p>';
+    } else {
+        let html = '';
+        favorites.forEach(favorite => {
+            html += `
+                <div class="favorite-item">
+                    <div class="favorite-info">
+                        <div class="favorite-symbol">${favorite.symbol}</div>
+                        <div class="favorite-company">${favorite.company_name}</div>
+                    </div>
+                    <div class="favorite-actions">
+                        <button class="action-btn" onclick="loadSymbol('${favorite.symbol}')" style="background: #007bff; color: white;">表示</button>
+                        <button class="action-btn remove-btn" onclick="removeFromFavorites('${favorite.symbol}'); showFavorites();">削除</button>
+                    </div>
+                </div>
+            `;
+        });
+        favoritesList.innerHTML = html;
+    }
+
+    modal.style.display = 'block';
+}
+
+// お気に入りモーダルを閉じる
+function closeFavorites() {
+    document.getElementById('favoritesModal').style.display = 'none';
+}
+
+// 単一銘柄をロード
+function loadSymbol(symbol) {
+    document.getElementById('symbolInput').value = symbol;
+    closeFavorites();
+    loadCharts();
+}
+
+// お気に入りをエクスポート
+function exportFavorites() {
+    const exportData = {
+        favoriteGroups: favoriteGroups,
+        groupNames: groupNames,
+        currentGroup: currentGroup
+    };
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(dataBlob);
+    link.download = 'favorites.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// お気に入りをインポート
+function importFavorites() {
+    const file = document.getElementById('importFile').files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importedData = JSON.parse(e.target.result);
+            // 新形式のインポート
+            if (importedData.favoriteGroups && importedData.groupNames) {
+                favoriteGroups = importedData.favoriteGroups;
+                groupNames = importedData.groupNames;
+                currentGroup = importedData.currentGroup || 1;
+                saveFavoritesToStorage();
+                alert('お気に入りをインポートしました。');
+            }
+            // 旧形式のインポート（配列形式）
+            else if (Array.isArray(importedData)) {
+                favoriteGroups[1] = importedData;
+                saveFavoritesToStorage();
+                alert('お気に入りをインポートしました。（グループ1に追加）');
+            } else {
+                alert('無効なファイル形式です。');
+            }
+        } catch (error) {
+            alert('ファイルの読み込みに失敗しました。');
+            console.error('Import error:', error);
+        }
+    };
+    reader.readAsText(file);
+}
+
+// 現在のグループを更新
+function updateCurrentGroup() {
+    const select = document.getElementById('currentGroupSelect');
+    currentGroup = parseInt(select.value);
+    saveFavoritesToStorage();
+    updateFavoriteButtons();
+}
+
+// グループ管理モーダルを表示
+function showGroupManager() {
+    const modal = document.getElementById('groupManagerModal');
+    const select = document.getElementById('groupManagerSelect');
+    select.value = currentGroup;
+    loadGroupDetails();
+    modal.style.display = 'block';
+}
+
+// グループ管理モーダルを閉じる
+function closeGroupManager() {
+    document.getElementById('groupManagerModal').style.display = 'none';
+}
+
+// グループ詳細を読み込み
+function loadGroupDetails() {
+    const select = document.getElementById('groupManagerSelect');
+    const groupId = parseInt(select.value);
+    const groupData = favoriteGroups[groupId] || [];
+
+    // グループ名を表示
+    document.getElementById('groupNameInput').value = groupNames[groupId] || `お気に入り ${groupId}`;
+
+    // 銘柄数を表示
+    document.getElementById('groupItemCount').textContent = groupData.length;
+
+    // 銘柄リストを表示
+    const listContainer = document.getElementById('groupItemsList');
+    if (groupData.length === 0) {
+        listContainer.innerHTML = '<p style="color: #999; text-align: center;">このグループには銘柄が登録されていません</p>';
+    } else {
+        let html = '';
+        groupData.forEach(favorite => {
+            html += `
+                <div class="favorite-item" style="margin-bottom: 5px;">
+                    <div class="favorite-info">
+                        <div class="favorite-symbol">${favorite.symbol}</div>
+                        <div class="favorite-company">${favorite.company_name || favorite.symbol}</div>
+                    </div>
+                    <div class="favorite-actions">
+                        <button class="action-btn" onclick="removeFromGroup(${groupId}, '${favorite.symbol}'); loadGroupDetails();" style="background: #dc3545; color: white;">削除</button>
+                    </div>
+                </div>
+            `;
+        });
+        listContainer.innerHTML = html;
+    }
+}
+
+// グループ名を更新
+function updateGroupName() {
+    const groupId = parseInt(document.getElementById('groupManagerSelect').value);
+    const newName = document.getElementById('groupNameInput').value.trim();
+
+    if (!newName) {
+        alert('グループ名を入力してください。');
+        return;
+    }
+
+    // グループ名を保存
+    groupNames[groupId] = newName;
+    console.log('グループ名を更新:', groupId, newName);
+    console.log('更新後のgroupNames:', groupNames);
+    saveFavoritesToStorage();
+
+    // 選択肢を更新
+    updateGroupSelectOptions(groupId, newName);
+    updateAllGroupSelectOptions();
+    alert('グループ名を更新しました！');
+}
+
+// グループ選択肢を更新
+function updateGroupSelectOptions(groupId, newName) {
+    const selects = ['currentGroupSelect', 'groupManagerSelect'];
+    selects.forEach(selectId => {
+        const select = document.getElementById(selectId);
+        if (select) {
+            const option = select.querySelector(`option[value="${groupId}"]`);
+            if (option) {
+                option.textContent = `⭐ ${newName}`;
+            }
+        }
+    });
+}
+
+// グループからお気に入りを削除
+function removeFromGroup(groupId, symbol) {
+    if (favoriteGroups[groupId]) {
+        favoriteGroups[groupId] = favoriteGroups[groupId].filter(fav => fav.symbol !== symbol);
+        saveFavoritesToStorage();
+        updateFavoriteButtons();
+    }
+}
+
+// 現在のグループをクリア
+function clearCurrentGroup() {
+    const groupId = parseInt(document.getElementById('groupManagerSelect').value);
+    if (confirm(`グループ ${groupId} のすべての銘柄を削除しますか？`)) {
+        favoriteGroups[groupId] = [];
+        saveFavoritesToStorage();
+        loadGroupDetails();
+        updateFavoriteButtons();
+    }
+}
+
+// 現在の画面の銘柄をグループに保存
+function loadSymbolsIntoGroup() {
+    const symbolInput = document.getElementById('symbolInput');
+    const symbols = symbolInput.value.split(',').map(s => s.trim()).filter(s => s);
+
+    if (symbols.length === 0) {
+        alert('保存する銘柄がありません。');
+        return;
+    }
+
+    const groupId = parseInt(document.getElementById('groupManagerSelect').value);
+
+    if (!favoriteGroups[groupId]) {
+        favoriteGroups[groupId] = [];
+    }
+
+    let addedCount = 0;
+    symbols.forEach(symbol => {
+        // 既にグループに存在するかチェック
+        const exists = favoriteGroups[groupId].some(fav => fav.symbol === symbol);
+        if (!exists) {
+            const companyName = getStockName(symbol);
+            favoriteGroups[groupId].push({
+                symbol: symbol,
+                company_name: companyName,
+                added_at: new Date().toISOString(),
+                notes: '',
+                group: groupId
+            });
+            addedCount++;
+        }
+    });
+
+    saveFavoritesToStorage();
+    loadGroupDetails();
+    updateFavoriteButtons();
+
+    alert(`${addedCount}件の銘柄をグループ ${groupId} に追加しました。`);
+}
+
+// プリセット機能にお気に入りを追加
+const originalSetPreset = window.setPreset;
+window.setPreset = function(preset) {
+    if (preset === 'favorites-current') {
+        const currentFavorites = favoriteGroups[currentGroup] || [];
+        if (currentFavorites.length === 0) {
+            alert(`お気に入りグループ ${currentGroup} に登録された銘柄がありません。`);
+            return;
+        }
+        const symbols = currentFavorites.map(fav => fav.symbol).join(',');
+        document.getElementById('symbolInput').value = symbols;
+        loadCharts();
+    } else if (preset.startsWith('favorites-')) {
+        const groupId = parseInt(preset.replace('favorites-', ''));
+        if (groupId >= 1 && groupId <= 10) {
+            const groupFavorites = favoriteGroups[groupId] || [];
+            if (groupFavorites.length === 0) {
+                alert(`お気に入りグループ ${groupId} に登録された銘柄がありません。`);
+                return;
+            }
+            const symbols = groupFavorites.map(fav => fav.symbol).join(',');
+            document.getElementById('symbolInput').value = symbols;
+            loadCharts();
+        }
+    } else {
+        if (originalSetPreset) {
+            originalSetPreset(preset);
+        }
+    }
+};
+
+// ページ読み込み時にお気に入りを初期化
+document.addEventListener('DOMContentLoaded', function() {
+    loadFavoritesFromStorage();
+
+    // 現在のグループ選択を更新
+    const groupSelect = document.getElementById('currentGroupSelect');
+    if (groupSelect) {
+        groupSelect.value = currentGroup;
+    }
+
+    // グループ名を初期化
+    updateAllGroupSelectOptions();
+});
+
+// 全ての選択肢でグループ名を更新
+function updateAllGroupSelectOptions() {
+    const selects = ['currentGroupSelect', 'groupManagerSelect'];
+    selects.forEach(selectId => {
+        const select = document.getElementById(selectId);
+        if (select) {
+            for (let i = 1; i <= 10; i++) {
+                const option = select.querySelector(`option[value="${i}"]`);
+                if (option) {
+                    const groupName = groupNames[i] || `お気に入り ${i}`;
+                    option.textContent = `⭐ ${groupName}`;
+                }
+            }
+        }
+    });
+}
+
+// モーダル外クリックで閉じる
+window.onclick = function(event) {
+    const favoritesModal = document.getElementById('favoritesModal');
+    const groupManagerModal = document.getElementById('groupManagerModal');
+
+    if (event.target === favoritesModal) {
+        closeFavorites();
+    }
+    if (event.target === groupManagerModal) {
+        closeGroupManager();
+    }
+};

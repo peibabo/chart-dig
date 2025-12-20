@@ -29,6 +29,9 @@ type YahooQuoteResponse struct {
 			Meta struct {
 				Symbol             string  `json:"symbol"`
 				RegularMarketPrice float64 `json:"regularMarketPrice"`
+				ShortName          string  `json:"shortName"`
+				LongName           string  `json:"longName"`
+				QuoteType          string  `json:"quoteType"`
 			} `json:"meta"`
 			Timestamp []int64 `json:"timestamp"`
 			Indicators struct {
@@ -94,11 +97,20 @@ func (c *YahooFinanceClient) GetCurrentPrice(symbol string) (*model.StockData, e
 		volume = volumes[len(volumes)-1]
 	}
 
+	// 会社名を取得（shortName を優先、なければ longName）
+	var companyName string
+	if result.Meta.ShortName != "" {
+		companyName = result.Meta.ShortName
+	} else if result.Meta.LongName != "" {
+		companyName = result.Meta.LongName
+	}
+
 	return &model.StockData{
-		Symbol:    symbol,
-		Price:     price,
-		Volume:    volume,
-		Timestamp: time.Now(),
+		Symbol:      symbol,
+		Price:       price,
+		Volume:      volume,
+		Timestamp:   time.Now(),
+		CompanyName: companyName,
 	}, nil
 }
 
@@ -106,18 +118,33 @@ func (c *YahooFinanceClient) GetHistoricalData(symbol string, period string) ([]
 	// 期間の設定
 	var interval, rangeParam string
 	switch period {
-	case "daily":
-		interval = "1d"
-		rangeParam = "3mo" // 3ヶ月分
-	case "weekly":
-		interval = "1wk"
-		rangeParam = "1y"  // 1年分
-	case "monthly":
-		interval = "1mo"
-		rangeParam = "2y"  // 2年分
+	case "1d":
+		interval = "5m"   // 5分間隔
+		rangeParam = "1d" // 1日
+	case "5d":
+		interval = "15m"  // 15分間隔
+		rangeParam = "5d" // 5日
+	case "1mo":
+		interval = "1d"   // 日次
+		rangeParam = "1mo" // 1ヶ月
+	case "6mo":
+		interval = "1d"   // 日次
+		rangeParam = "6mo" // 6ヶ月
+	case "ytd":
+		interval = "1d"   // 日次
+		rangeParam = "ytd" // 年初来
+	case "1y":
+		interval = "1wk"  // 週次
+		rangeParam = "1y" // 1年
+	case "5y":
+		interval = "1wk"  // 週次
+		rangeParam = "5y" // 5年
+	case "max":
+		interval = "1wk"  // 週次
+		rangeParam = "max" // 最大期間
 	default:
 		interval = "1d"
-		rangeParam = "3mo"
+		rangeParam = "1mo"
 	}
 
 	url := fmt.Sprintf("https://query2.finance.yahoo.com/v8/finance/chart/%s?interval=%s&range=%s",

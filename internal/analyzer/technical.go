@@ -29,37 +29,6 @@ func (ta *TechnicalAnalyzer) CalculateMovingAverage(quotes []model.StockQuote, p
 	return ma
 }
 
-func (ta *TechnicalAnalyzer) DetectTrend(quotes []model.StockQuote) string {
-	if len(quotes) < 10 {
-		return "不明"
-	}
-
-	recentQuotes := quotes[len(quotes)-10:]
-
-	var prices []float64
-	for _, quote := range recentQuotes {
-		prices = append(prices, quote.Close)
-	}
-
-	upCount := 0
-	downCount := 0
-
-	for i := 1; i < len(prices); i++ {
-		if prices[i] > prices[i-1] {
-			upCount++
-		} else if prices[i] < prices[i-1] {
-			downCount++
-		}
-	}
-
-	if float64(upCount) > float64(downCount)*1.5 {
-		return "上昇トレンド"
-	} else if float64(downCount) > float64(upCount)*1.5 {
-		return "下降トレンド"
-	}
-
-	return "横ばい"
-}
 
 func (ta *TechnicalAnalyzer) FindSupportLevels(quotes []model.StockQuote, sensitivity float64) []float64 {
 	if len(quotes) < 10 {
