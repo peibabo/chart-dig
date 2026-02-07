@@ -38,6 +38,9 @@ func main() {
 	apiProvider := os.Getenv("API_PROVIDER")
 
 	switch apiProvider {
+	case "mock":
+		log.Println("Using Mock API")
+		stockClient = stockapi.NewMockClient()
 	case "yahoo":
 		log.Println("Using Yahoo Finance API")
 		stockClient = stockapi.NewYahooFinanceClient()

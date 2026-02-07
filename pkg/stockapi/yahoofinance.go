@@ -122,7 +122,7 @@ func (c *YahooFinanceClient) GetHistoricalData(symbol string, period string) ([]
 		interval = "5m"   // 5分間隔
 		rangeParam = "1d" // 1日
 	case "5d":
-		interval = "15m"  // 15分間隔
+		interval = "1h"   // 1時間間隔（9:00-15:00の時間単位データ）
 		rangeParam = "5d" // 5日
 	case "1mo":
 		interval = "1d"   // 日次
@@ -206,7 +206,15 @@ func (c *YahooFinanceClient) GetHistoricalData(symbol string, period string) ([]
 			continue
 		}
 
-		date := time.Unix(timestamps[i], 0).Format("2006-01-02")
+		timestamp := time.Unix(timestamps[i], 0)
+		var date string
+		if period == "1d" || period == "5d" {
+			// 短期間の場合は時間まで含める
+			date = timestamp.Format("2006-01-02 15:04")
+		} else {
+			// 長期間の場合は日付のみ
+			date = timestamp.Format("2006-01-02")
+		}
 		quotes = append(quotes, model.StockQuote{
 			Symbol: symbol,
 			Open:   opens[i],

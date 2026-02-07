@@ -95,18 +95,36 @@ func (c *MockClient) GetHistoricalData(symbol string, period string) ([]model.St
 	var dataPoints int
 	var timeUnit string
 	switch period {
-	case "monthly":
-		dataPoints = 120  // 10年分
-		timeUnit = "months"
-	case "weekly":
-		dataPoints = 104  // 2年分
+	case "1d":
+		dataPoints = 1    // 1日分
+		timeUnit = "days"
+	case "5d":
+		dataPoints = 5    // 5日分
+		timeUnit = "days"
+	case "1mo":
+		dataPoints = 30   // 1ヶ月分
+		timeUnit = "days"
+	case "6mo":
+		dataPoints = 180  // 6ヶ月分
+		timeUnit = "days"
+	case "ytd":
+		dataPoints = 252  // 年初来（営業日ベース）
+		timeUnit = "days"
+	case "1y":
+		dataPoints = 52   // 1年分（週次）
 		timeUnit = "weeks"
-	default: // daily
-		dataPoints = 90   // 3ヶ月分
+	case "5y":
+		dataPoints = 260  // 5年分（週次）
+		timeUnit = "weeks"
+	case "max":
+		dataPoints = 120  // 10年分（月次）
+		timeUnit = "months"
+	default:
+		dataPoints = 30   // デフォルト1ヶ月分
 		timeUnit = "days"
 	}
 
-	for i := dataPoints; i >= 0; i-- {
+	for i := dataPoints - 1; i >= 0; i-- {
 		var date time.Time
 		switch timeUnit {
 		case "months":

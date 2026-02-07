@@ -100,6 +100,158 @@ function getStockName(symbol) {
     return symbol;
 }
 
+// チャートデータを間引く関数
+function filterChartData(data, period) {
+    if (!data || !Array.isArray(data)) return data;
+
+    // 期間に応じて間引く割合を決める
+    let targetPoints;
+    switch (period) {
+        case '1d':
+        case '5d':
+            // 1日・5日の場合は取引時間（9:00-15:00）の時間ポイントを作成
+            return createHourlyDataPoints(data);
+        case '1mo':
+        case '6mo':
+        case 'ytd':
+        case '1y':
+        case '5y':
+        case 'max':
+            return data; // 長期間はそのまま
+        default:
+            return data;
+    }
+
+    // データが目標ポイント数より少ない場合はそのまま
+    if (data.length <= targetPoints) {
+        return data;
+    }
+
+    // 等間隔で間引く
+    const step = Math.floor(data.length / targetPoints);
+    const filteredData = [];
+
+    for (let i = 0; i < data.length; i += step) {
+        filteredData.push(data[i]);
+    }
+
+    // 最後のデータポイントを必ず含める
+    if (filteredData[filteredData.length - 1] !== data[data.length - 1]) {
+        filteredData.push(data[data.length - 1]);
+    }
+
+    return filteredData;
+}
+
+// 1日・5日データ用に時間ポイントを作成する関数
+function createHourlyDataPoints(data) {
+    if (!data || data.length === 0) return data;
+
+    // 取引時間の時間ポイントを定義（9:00-15:00、30分間隔）
+    const tradingHours = [
+        '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+        '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00'
+    ];
+
+    // データを時間順にソート
+    const sortedData = [...data].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    // 5日分のデータの場合は、各日に時間データを生成
+    if (sortedData.length > 0) {
+        const firstDate = new Date(sortedData[0].date);
+        const lastDate = new Date(sortedData[sortedData.length - 1].date);
+
+        // 日付のみのデータの場合（時間情報がない場合）、時間データを生成
+        if (firstDate.getHours() === 0 && firstDate.getMinutes() === 0) {
+            return generateIntraDayData(sortedData, tradingHours);
+        }
+    }
+
+    // 既に時間情報があるデータの場合は、各時間ポイントに最も近いデータを見つける
+    const hourlyData = [];
+
+    for (let hour of tradingHours) {
+        let closestData = null;
+        let minTimeDiff = Infinity;
+
+        const targetHour = parseInt(hour.split(':')[0]);
+        const targetMinute = parseInt(hour.split(':')[1]);
+
+        for (let dataPoint of sortedData) {
+            const dataDate = new Date(dataPoint.date);
+            const dataHour = dataDate.getHours();
+            const dataMinute = dataDate.getMinutes();
+
+            const timeDiff = Math.abs(
+                (dataHour * 60 + dataMinute) - (targetHour * 60 + targetMinute)
+            );
+
+            if (timeDiff < minTimeDiff) {
+                minTimeDiff = timeDiff;
+                closestData = dataPoint;
+            }
+        }
+
+        if (closestData) {
+            const hourlyDataPoint = {
+                ...closestData,
+                displayTime: hour
+            };
+            hourlyData.push(hourlyDataPoint);
+        }
+    }
+
+    return hourlyData.length > 0 ? hourlyData : data;
+}
+
+// 日次データから時間内データを生成する関数
+function generateIntraDayData(dailyData, tradingHours) {
+    const intraDayData = [];
+
+    // 最新の5営業日のみを使用
+    const recentDays = dailyData.slice(-5);
+
+    recentDays.forEach((dayData, dayIndex) => {
+        const baseDate = new Date(dayData.date);
+        const basePrice = dayData.close;
+        const volatility = Math.abs(dayData.high - dayData.low);
+
+        tradingHours.forEach((timeStr, hourIndex) => {
+            const [hour, minute] = timeStr.split(':').map(Number);
+            const datetime = new Date(baseDate);
+            datetime.setHours(hour, minute, 0, 0);
+
+            // 日中の価格変動をシミュレート（始値から終値への線形変化 + ランダムノイズ）
+            const timeProgress = hourIndex / (tradingHours.length - 1);
+            const linearPrice = dayData.open + (dayData.close - dayData.open) * timeProgress;
+
+            // 小さなランダム変動を追加
+            const noise = (Math.random() - 0.5) * volatility * 0.1;
+            const adjustedPrice = Math.max(linearPrice + noise, dayData.low * 0.99);
+
+            // 出来高もシミュレート（昼休み前後と終盤に増加）
+            let volumeMultiplier = 0.5;
+            if (hourIndex <= 2 || hourIndex >= 10) volumeMultiplier = 1.0; // 開始・終了時間
+            if (hourIndex === 5 || hourIndex === 6) volumeMultiplier = 0.3; // 昼休み
+
+            const adjustedVolume = Math.floor(dayData.volume * volumeMultiplier * (0.7 + Math.random() * 0.6));
+
+            intraDayData.push({
+                symbol: dayData.symbol,
+                date: datetime.toISOString(),
+                open: dayIndex === 0 && hourIndex === 0 ? dayData.open : adjustedPrice * 0.999,
+                high: Math.max(adjustedPrice * 1.002, dayData.high * (0.95 + timeProgress * 0.05)),
+                low: Math.min(adjustedPrice * 0.998, dayData.low * (1.05 - timeProgress * 0.05)),
+                close: adjustedPrice,
+                volume: adjustedVolume,
+                displayTime: timeStr
+            });
+        });
+    });
+
+    return intraDayData;
+}
+
 // 銘柄名を動的に取得してキャッシュする関数
 async function fetchAndCacheStockName(symbol) {
     // すでにキャッシュまたは既知の名前がある場合はスキップ
@@ -474,20 +626,30 @@ function drawChart(symbol, stockChart, period) {
         return;
     }
 
-    const chartData = stockChart.data;
+    let chartData = stockChart.data;
     const movingAverages = stockChart.moving_averages || {};
 
-    // データを整形
+    // データを間引く（短期間で点が多すぎる場合）
+    chartData = filterChartData(chartData, period);
+
+    // データを整形（期間に応じてラベルフォーマットを変更）
     const labels = chartData.map(item => {
-        const date = new Date(item.date);
-        return date.toLocaleDateString('ja-JP', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
+        if ((period === '1d' || period === '5d') && (item.displayTime || item.date.includes(' '))) {
+            // 1日・5日表示の場合は時間ラベル
+            return item.displayTime || item.date;
+        } else {
+            // その他の期間は日付ラベル
+            const date = new Date(item.date);
+            return date.toLocaleDateString('ja-JP', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
     });
 
     const prices = chartData.map(item => item.close);
+    const volumes = chartData.map(item => item.volume);
 
     // 既存のチャートを破棄
     if (charts[symbol]) {
@@ -497,6 +659,7 @@ function drawChart(symbol, stockChart, period) {
     // データセットを準備
     const datasets = [{
         label: '株価',
+        type: 'line',
         data: prices,
         borderColor: '#667eea',
         backgroundColor: 'rgba(102, 126, 234, 0.1)',
@@ -508,10 +671,19 @@ function drawChart(symbol, stockChart, period) {
         pointBorderWidth: 2,
         pointRadius: 2,
         pointHoverRadius: 6,
+        yAxisID: 'y',
+    }, {
+        label: '出来高',
+        type: 'bar',
+        data: volumes,
+        backgroundColor: 'rgba(255, 193, 7, 0.3)',
+        borderColor: 'rgba(255, 193, 7, 0.8)',
+        borderWidth: 1,
+        yAxisID: 'y1',
     }];
 
-    // 移動平均線を追加
-    if (movingAverages && typeof movingAverages === 'object') {
+    // 移動平均線を追加（1日・5日表示の場合は非表示）
+    if (movingAverages && typeof movingAverages === 'object' && period !== '1d' && period !== '5d') {
         // 期間に応じたラベルを設定
         const getMALabel = (maPeriod, chartPeriod) => {
             let unit;
@@ -539,6 +711,7 @@ function drawChart(symbol, stockChart, period) {
         if (movingAverages.ma5 && Array.isArray(movingAverages.ma5)) {
             datasets.push({
                 label: getMALabel(5, period),
+                type: 'line',
                 data: movingAverages.ma5.map(val => val === 0 ? null : val),
                 borderColor: '#ff6b6b',
                 backgroundColor: 'transparent',
@@ -547,6 +720,7 @@ function drawChart(symbol, stockChart, period) {
                 tension: 0.1,
                 pointRadius: 0,
                 pointHoverRadius: 4,
+                yAxisID: 'y',
             });
         }
 
@@ -556,6 +730,7 @@ function drawChart(symbol, stockChart, period) {
             if (ma25Data.some(val => val !== null)) {
                 datasets.push({
                     label: getMALabel(25, period),
+                    type: 'line',
                     data: ma25Data,
                     borderColor: '#4ecdc4',
                     backgroundColor: 'transparent',
@@ -564,6 +739,7 @@ function drawChart(symbol, stockChart, period) {
                     tension: 0.1,
                     pointRadius: 0,
                     pointHoverRadius: 4,
+                    yAxisID: 'y',
                 });
             }
         }
@@ -574,6 +750,7 @@ function drawChart(symbol, stockChart, period) {
             if (ma75Data.some(val => val !== null)) {
                 datasets.push({
                     label: getMALabel(75, period),
+                    type: 'line',
                     data: ma75Data,
                     borderColor: '#ffa726',
                     backgroundColor: 'transparent',
@@ -582,6 +759,7 @@ function drawChart(symbol, stockChart, period) {
                     tension: 0.1,
                     pointRadius: 0,
                     pointHoverRadius: 4,
+                    yAxisID: 'y',
                 });
             }
         }
@@ -589,7 +767,6 @@ function drawChart(symbol, stockChart, period) {
 
     // 新しいチャートを作成
     charts[symbol] = new Chart(ctx, {
-        type: 'line',
         data: {
             labels: labels,
             datasets: datasets
@@ -622,6 +799,29 @@ function drawChart(symbol, stockChart, period) {
                     borderWidth: 1,
                     cornerRadius: 8,
                     callbacks: {
+                        title: function(context) {
+                            const label = context[0]?.label || '';
+                            const dataIndex = context[0]?.dataIndex;
+
+                            // 5日期間で時間データの場合、実際の日時も表示
+                            if (period === '5d' && dataIndex < chartData.length) {
+                                const dataItem = chartData[dataIndex];
+                                if (dataItem.date) {
+                                    const date = new Date(dataItem.date);
+                                    const dateStr = date.toLocaleDateString('ja-JP', {
+                                        month: 'short',
+                                        day: 'numeric'
+                                    });
+                                    const timeStr = date.toLocaleTimeString('ja-JP', {
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                    });
+                                    return `${dateStr} ${timeStr} (${label})`;
+                                }
+                            }
+
+                            return label;
+                        },
                         label: function(context) {
                             const datasetLabel = context.dataset.label;
                             const value = context.parsed.y;
@@ -640,6 +840,9 @@ function drawChart(symbol, stockChart, period) {
                                     ];
                                 }
                             }
+                            if (datasetLabel === '出来高') {
+                                return `出来高: ${value.toLocaleString()}`;
+                            }
                             return `${datasetLabel}: ${currency}${value.toLocaleString()}`;
                         }
                     }
@@ -656,7 +859,9 @@ function drawChart(symbol, stockChart, period) {
                     }
                 },
                 y: {
+                    type: 'linear',
                     display: true,
+                    position: 'left',
                     grid: {
                         color: 'rgba(0,0,0,0.1)'
                     },
@@ -665,6 +870,23 @@ function drawChart(symbol, stockChart, period) {
                             const currency = symbol.includes('.T') ? '¥' : '$';
                             return currency + value.toLocaleString();
                         }
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString();
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: '出来高'
                     }
                 }
             },

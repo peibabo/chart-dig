@@ -82,8 +82,11 @@ func (s *StockService) GetChartData(ctx context.Context, symbol, period string) 
 		return nil, err
 	}
 
-	// 移動平均線を計算
-	movingAverages := s.calculateMovingAverages(quotes)
+	// 移動平均線を計算（5日以下の期間では無効化）
+	var movingAverages map[string][]float64
+	if period != "1d" && period != "5d" {
+		movingAverages = s.calculateMovingAverages(quotes)
+	}
 
 	return &model.ChartData{
 		Symbol:         symbol,
